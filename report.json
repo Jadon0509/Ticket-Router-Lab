@@ -1,0 +1,62 @@
+{
+  "excluded_overlap": 7,
+  "fit": 7995,
+  "validation": 2001,
+  "test": 3080,
+  "intents": 77,
+  "complement_nb": {
+    "accuracy": 0.7831168831168831,
+    "macro_f1": 0.7755959354675833
+  },
+  "svm": {
+    "accuracy": 0.9032467532467533,
+    "macro_f1": 0.9034287546017877
+  },
+  "top3": 0.9691558441558441,
+  "threshold": 0.25655270089994087,
+  "routed": 2815,
+  "coverage": 0.913961038961039,
+  "routed_accuracy": 0.9477797513321492,
+  "common_errors": [
+    {
+      "actual": "pending_top_up",
+      "predicted": "top_up_failed",
+      "count": 5
+    },
+    {
+      "actual": "why_verify_identity",
+      "predicted": "unable_to_verify_identity",
+      "count": 5
+    },
+    {
+      "actual": "card_acceptance",
+      "predicted": "card_not_working",
+      "count": 4
+    },
+    {
+      "actual": "pending_transfer",
+      "predicted": "failed_transfer",
+      "count": 4
+    },
+    {
+      "actual": "transfer_timing",
+      "predicted": "balance_not_updated_after_bank_transfer",
+      "count": 4
+    },
+    {
+      "actual": "verify_my_identity",
+      "predicted": "why_verify_identity",
+      "count": 4
+    },
+    {
+      "actual": "fiat_currency_support",
+      "predicted": "supported_cards_and_currencies",
+      "count": 3
+    },
+    {
+      "actual": "fiat_currency_support",
+      "predicted": "exchange_via_app",
+      "count": 3
+    }
+  ]
+}

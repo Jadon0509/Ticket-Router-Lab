@@ -4,7 +4,9 @@ Train a small text classifier on support examples and route a new ticket with mu
 
 **NATURAL LANGUAGE PROCESSING** · Vanilla JavaScript · Local processing · No dependencies
 
-## Run
+**[Launch interactive demo ↗](https://jadon0509.github.io/Ticket-Router-Lab/)**
+
+## Run offline
 
 Download [index.html](index.html) using GitHub's Download raw file button and open it in a modern browser. The sample runs immediately. Edit the input and click **Run analysis**. **Reset sample** restores the example.
 

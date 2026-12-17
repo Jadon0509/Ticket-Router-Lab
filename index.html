@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ticket Router • Harshit Singh Jadon</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;background:#0b1019;color:#eef3ff;font:16px/1.55 system-ui;max-width:1160px;padding:4vw}
+header,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header,footer{font:13px monospace;padding:20px 0;color:#aab9ce}
+header{border-bottom:1px solid #324052}
+a,small,b,strong{color:#78d6ff}
+small{font:600 12px monospace;letter-spacing:2px}
+h1{font-size:clamp(36px,6vw,68px);letter-spacing:-.05em;margin:5px 0;line-height:1.13}
+h2{font-size:18px;margin:0 0 12px}
+p{color:#bdcbe0;margin:8px 0 20px;max-width:68ch}
+main{padding:40px 0 25px}
+section{display:grid;grid-template-columns:2fr 3fr;gap:18px}
+article,aside{border:1px solid #2b394e;border-radius:18px;padding:22px;background:#121c2a;min-width:0;overflow-wrap:anywhere}
+aside{margin-top:18px;background:transparent}
+textarea{width:100%;height:245px;background:#090f19;color:#e0ebff;padding:13px;font:14px/1.55 monospace;resize:vertical;border:1px solid #435167;border-radius:9px}
+button{font:600 14px system-ui;background:#78d6ff;color:#0b1019;border:0;cursor:pointer;border-radius:9px;padding:12px 16px}
+button+button,footer button{background:#25344a;color:white}
+button:hover{filter:brightness(1.2)}
+.line{margin-top:14px;font:14px monospace}
+meter{width:100%;height:12px;appearance:none;background:#25344a;border:0;border-radius:8px}
+meter::-webkit-meter-bar{background:#25344a;border:0}
+meter::-webkit-meter-optimum-value{background:#78d6ff}
+meter::-moz-meter-bar{background:#78d6ff}
+strong{font-size:26px;line-height:1.25;display:block;margin-bottom:15px}
+#output{max-height:520px;overflow:auto}
+@media(max-width:760px){section{grid-template-columns:1fr}article{padding:16px}textarea{height:180px}}
+</style>
+<header><a href="https://github.com/Jadon0509">HSJ / ENGINEERING LAB</a><span>LOCAL ONLY · 4 / 10</span></header>
+<main><small>NATURAL LANGUAGE PROCESSING</small><h1>Ticket Router</h1><p>Train a small text classifier on support examples and route a new ticket with multinomial Naive Bayes.</p></main>
+<section><article><h2><label for="data">Input workspace</label></h2><p>First line = incoming ticket. Each training row uses category | message.</p>
+<textarea id="data" spellcheck="false" maxlength="30000"></textarea>
+<div class="line"><button id="go">Run analysis ↗</button><button id="reset">Reset sample</button></div></article>
+<article><h2>Analysis</h2><div id="output" aria-live="polite"></div></article></section>
+<aside><h2>How to read the result</h2>Token counts use add-one smoothing and empirical category priors. Scores are normalized in log space. Unknown words are ignored and a ticket with no known tokens is deferred. Tiny training sets give unreliable confidence estimates.</aside>
+<footer><a href="https://www.linkedin.com/in/jadon-harshit-singh">Harshit Singh Jadon</a><button id="check">Run self-tests</button><span id="status" role="status"></span></footer>
+<script>
+'use strict';
+const sample = "refund for duplicate payment\nbilling | payment failed on renewal\nbilling | duplicate payment refund\naccess | reset my password\naccess | login failed again\ndelivery | delayed order tracking\ndelivery | order never arrived";
+function requireValid(ok,message='Check the input format.'){
+  if(!ok) throw Error(message);
+}
+function number(s){
+  const n=Number(s);
+  requireValid(String(s).trim() && Number.isFinite(n) && Math.abs(n)<=1e9,'Enter finite numbers within ±1 billion.');
+  return n;
+}
+function numbers(s){return s.split(',').map(number)}
+function pct(n){return (100*n).toFixed(1)+'%'}
+function analyze(input){
+  requireValid(input.trim() && input.length<=30000,'Enter 1–30,000 characters.');
+  const lines=input.trim().split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+
+  const tokens=s=>s.toLowerCase().match(/[\p{L}\p{N}]+/gu)||[];
+  const query=tokens(lines.shift()),groups=new Map(),vocab=new Set();
+  for(const row of lines){
+    const parts=row.split('|').map(x=>x.trim());
+    requireValid(parts.length===2 && parts[0] && tokens(parts[1]).length);
+    const [label,msg]=parts;
+    if(!groups.has(label)) groups.set(label,{n:0,total:0,f:new Map()});
+    const g=groups.get(label);
+    g.n++;
+    for(const w of tokens(msg)){
+      vocab.add(w);
+      g.total++;
+      g.f.set(w,(g.f.get(w)||0)+1);
+    }
+  }
+  requireValid(groups.size>=2 && groups.size<=100 && query.length);
+  const words=query.filter(x=>vocab.has(x));
+  if(!words.length)return ['Manual review','No known words.',[]];
+  const scores=[...groups].map(([name,g])=>[name,words.reduce((s,w)=>s+Math.log(((g.f.get(w)||0)+1)/(g.total+vocab.size)),Math.log(g.n/lines.length))]).sort((a,b)=>b[1]-a[1]);
+  const weights=scores.map(r=>Math.exp(r[1]-scores[0][1]));
+  const total=weights.reduce((a,b)=>a+b);
+  return [weights[1]===1?'Manual review':scores[0][0],words.length+' of '+query.length+' tokens recognized',
+    scores.map(([name],i)=>[name,pct(weights[i]/total),weights[i]/total])];
+
+}
+const el=id=>document.getElementById(id);
+function show(){
+  const out=el('output');
+  out.replaceChildren();
+  function add(parent,tag,text){
+    const node=document.createElement(tag);
+    node.textContent=text;
+    parent.append(node);
+    return node;
+  }
+  try{
+    const [headline,note,rows]=analyze(el('data').value);
+    add(out,'strong',headline);
+    add(out,'p',note);
+    for(const [key,value,ratio] of rows){
+      const row=add(out,'div','');
+      row.className='line';
+      add(row,'span',key);
+      add(row,'b',value);
+      if(ratio!==undefined){
+        const bar=add(out,'meter','');
+        bar.setAttribute('aria-label',key);
+        bar.value=Math.max(0,Math.min(1,ratio));
+      }
+    }
+  }catch(e){out.replaceChildren(e.message)}
+}
+el('go').onclick=show;
+el('reset').onclick=()=>{el('data').value=sample;show()};
+el('check').onclick=()=>{
+  const cases=[["hi\na|hi\nb|bye", "a"], ["new\na|hi\nb|bye", "Manual review"], ["hi\na|hi", null]];
+  let count=0;
+  for(const [input,expected] of cases){
+    try{
+      const result=analyze(input);
+      if(expected!==null && result[0]===expected) count++;
+    }catch(e){if(expected===null) count++}
+  }
+  el('status').textContent=count+' / '+cases.length+' passed';
+};
+el('reset').click();
+</script></html>
